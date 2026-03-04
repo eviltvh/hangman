@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0A0A0A">
+<title>SNCTVM — EL AHORCADO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&family=Work+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+  :root{
+    --black:#0A0A0A;
+    --white:#FAFAF9;
+    --gray-bg:#F5F5F4;
+    --gray-mid:#737373;
+    --gray-light:#D4D4D4;
+    --neon:#E8FF00;
+    --pink:#FF3366;
+    --blue:#00D9FF;
+    --border:3px solid #000;
+    --border-thin:2px solid #000;
+    --shadow:4px 4px 0 #000;
+    --shadow-sm:3px 3px 0 #000;
+    --font-serif:'EB Garamond',Georgia,serif;
+    --font-mono:'JetBrains Mono','Courier New',monospace;
+    --font-sans:'Work Sans','Helvetica Neue',sans-serif;
+  }
+
+  html{
+    font-size:16px;
+    -webkit-text-size-adjust:100%;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  body{
+    background:var(--black);
+    color:var(--white);
+    font-family:var(--font-sans);
+    min-height:100dvh;
+    overflow-x:hidden;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+
+  /* ── HEADER ── */
+  header{
+    width:100%;
+    padding:16px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom:var(--border-thin);
+    border-color:#222;
+  }
+  .logo{
+    font-family:var(--font-mono);
+    font-weight:700;
+    font-size:14px;
+    letter-spacing:0.2em;
+    color:var(--white);
+  }
+  .logo span{
+    color:var(--neon);
+  }
+  .header-label{
+    font-family:var(--font-mono);
+    font-size:10px;
+    letter-spacing:0.15em;
+    color:var(--gray-mid);
+    text-transform:uppercase;
+  }
+
+  /* ── MAIN CONTAINER ── */
+  main{
+    width:100%;
+    max-width:420px;
+    padding:20px 16px 32px;
+    display:flex;
+    flex-direction:column;
+    gap:20px;
+    flex:1;
+  }
+
+  /* ── SECTION LABELS ── */
+  .section-label{
+    font-family:var(--font-mono);
+    font-size:10px;
+    font-weight:500;
+    letter-spacing:0.2em;
+    text-transform:uppercase;
+    color:var(--gray-mid);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .section-label::before{
+    content:'';
+    width:3px;
+    height:14px;
+    background:var(--neon);
+    display:inline-block;
+  }
+
+  /* ── HANGMAN DRAWING ── */
+  .hangman-card{
+    background:var(--white);
+    border:var(--border);
+    padding:20px;
+    position:relative;
+  }
+  .hangman-svg{
+    width:100%;
+    max-width:180px;
+    margin:0 auto;
+    display:block;
+  }
+  .hangman-svg line,.hangman-svg circle{
+    stroke:#000;
+    stroke-width:3;
+    stroke-linecap:round;
+    fill:none;
+  }
+  .hangman-part{transition:opacity .2s ease-out}
+  .hangman-part.hidden{opacity:0}
+  .hangman-part.visible{opacity:1}
+
+  .tries-badge{
+    position:absolute;
+    top:-12px;
+    right:-8px;
+    width:40px;
+    height:40px;
+    background:var(--pink);
+    border:var(--border-thin);
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:var(--font-mono);
+    font-weight:700;
+    font-size:14px;
+    color:#000;
+    box-shadow:var(--shadow-sm);
+  }
+
+  /* ── PHRASE DISPLAY ── */
+  .phrase-card{
+    background:var(--black);
+    border:var(--border);
+    border-color:var(--neon);
+    padding:20px 12px;
+  }
+  .phrase-container{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:4px 2px;
+    line-height:1;
+  }
+  .word-group{
+    display:flex;
+    gap:3px;
+    margin:0 6px 8px;
+  }
+  .letter-slot{
+    width:22px;
+    height:34px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:var(--font-serif);
+    font-size:22px;
+    font-weight:500;
+    color:var(--white);
+    border-bottom:2px solid var(--gray-mid);
+    transition:all .25s ease-out;
+    position:relative;
+  }
+  .letter-slot.revealed{
+    border-bottom-color:var(--neon);
+    animation:revealPop .3s ease-out;
+  }
+  .letter-slot.preset{
+    border-bottom-color:var(--pink);
+    color:var(--pink);
+  }
+  .letter-slot.space{
+    border:none;
+    width:14px;
+  }
+
+  @keyframes revealPop{
+    0%{transform:scale(1.4);opacity:.5}
+    100%{transform:scale(1);opacity:1}
+  }
+
+  /* ── KEYBOARD ── */
+  .keyboard-area{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .kb-row{
+    display:flex;
+    justify-content:center;
+    gap:5px;
+  }
+  .key{
+    width:32px;
+    height:42px;
+    background:var(--white);
+    border:var(--border-thin);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:var(--font-mono);
+    font-size:13px;
+    font-weight:700;
+    color:#000;
+    cursor:pointer;
+    transition:all .12s ease-out;
+    -webkit-user-select:none;
+    user-select:none;
+    position:relative;
+    box-shadow:2px 2px 0 #000;
+  }
+  .key:active{
+    transform:translate(2px,2px);
+    box-shadow:none;
+  }
+  .key.correct{
+    background:var(--neon);
+    color:#000;
+    border-color:#000;
+  }
+  .key.wrong{
+    background:#1a1a1a;
+    color:#444;
+    border-color:#333;
+    box-shadow:none;
+    cursor:default;
+  }
+  .key.disabled{
+    pointer-events:none;
+  }
+
+  /* ── WIN / LOSE OVERLAY ── */
+  .overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(10,10,10,.92);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:100;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .3s ease-out;
+    padding:24px;
+  }
+  .overlay.active{
+    opacity:1;
+    pointer-events:all;
+  }
+  .overlay-card{
+    background:var(--white);
+    border:var(--border);
+    box-shadow:6px 6px 0 #000;
+    padding:32px 24px;
+    max-width:340px;
+    width:100%;
+    text-align:center;
+    transform:scale(.9);
+    transition:transform .3s ease-out;
+  }
+  .overlay.active .overlay-card{
+    transform:scale(1);
+  }
+  .overlay-title{
+    font-family:var(--font-serif);
+    font-size:28px;
+    color:#000;
+    letter-spacing:-.02em;
+    margin-bottom:8px;
+  }
+  .overlay-msg{
+    font-family:var(--font-serif);
+    font-size:20px;
+    font-style:italic;
+    color:var(--pink);
+    margin:16px 0;
+    line-height:1.3;
+  }
+  .overlay-sub{
+    font-family:var(--font-mono);
+    font-size:10px;
+    letter-spacing:.15em;
+    text-transform:uppercase;
+    color:var(--gray-mid);
+    margin-bottom:20px;
+  }
+  .btn-restart{
+    display:inline-block;
+    background:var(--neon);
+    border:var(--border);
+    box-shadow:var(--shadow);
+    font-family:var(--font-mono);
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:#000;
+    padding:14px 28px;
+    cursor:pointer;
+    transition:all .12s ease-out;
+  }
+  .btn-restart:active{
+    transform:translate(4px,4px);
+    box-shadow:none;
+  }
+
+  /* ── WIN CONFETTI ── */
+  .confetti-piece{
+    position:fixed;
+    width:8px;
+    height:8px;
+    z-index:101;
+    pointer-events:none;
+  }
+
+  /* ── LOSE EXTRAS ── */
+  .lose-phrase{
+    font-family:var(--font-sans);
+    font-size:13px;
+    color:var(--gray-mid);
+    margin:8px 0 16px;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media(min-width:380px){
+    .letter-slot{width:24px;height:36px;font-size:24px}
+    .key{width:34px;height:44px;font-size:14px}
+  }
+  @media(min-width:414px){
+    .letter-slot{width:26px;height:38px;font-size:26px}
+    .key{width:36px;height:46px}
+    main{padding:24px 20px 36px}
+  }
+
+  /* ── SAFE AREA (notch iPhones) ── */
+  @supports(padding-top:env(safe-area-inset-top)){
+    header{padding-top:calc(16px + env(safe-area-inset-top))}
+    main{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo"><span>[</span>SNCTVM<span>]</span></div>
+  <div class="header-label">el ahorcado →</div>
+</header>
+
+<!-- MAIN -->
+<main>
+  <!-- HANGMAN -->
+  <div>
+    <div class="section-label">[DIBUJO]</div>
+    <div class="hangman-card" style="margin-top:8px">
+      <div class="tries-badge" id="triesLeft">7</div>
+      <svg class="hangman-svg" viewBox="0 0 200 200">
+        <!-- gallows -->
+        <line x1="20" y1="190" x2="80" y2="190" stroke="#D4D4D4" stroke-width="2"/>
+        <line x1="50" y1="190" x2="50" y2="30" stroke="#D4D4D4" stroke-width="2"/>
+        <line x1="50" y1="30" x2="130" y2="30" stroke="#D4D4D4" stroke-width="2"/>
+        <line x1="130" y1="30" x2="130" y2="50" stroke="#D4D4D4" stroke-width="2"/>
+        <!-- body parts -->
+        <circle cx="130" cy="65" r="15" class="hangman-part hidden" data-part="0"/>
+        <line x1="130" y1="80" x2="130" y2="125" class="hangman-part hidden" data-part="1"/>
+        <line x1="130" y1="90" x2="108" y2="110" class="hangman-part hidden" data-part="2"/>
+        <line x1="130" y1="90" x2="152" y2="110" class="hangman-part hidden" data-part="3"/>
+        <line x1="130" y1="125" x2="110" y2="155" class="hangman-part hidden" data-part="4"/>
+        <line x1="130" y1="125" x2="150" y2="155" class="hangman-part hidden" data-part="5"/>
+        <!-- face x_x on lose -->
+        <line x1="122" y1="59" x2="128" y2="67" class="hangman-part hidden" data-part="6" stroke-width="2"/>
+        <line x1="128" y1="59" x2="122" y2="67" class="hangman-part hidden" data-part="6" stroke-width="2"/>
+        <line x1="132" y1="59" x2="138" y2="67" class="hangman-part hidden" data-part="6" stroke-width="2"/>
+        <line x1="138" y1="59" x2="132" y2="67" class="hangman-part hidden" data-part="6" stroke-width="2"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- PHRASE -->
+  <div>
+    <div class="section-label">[MENSAJE]</div>
+    <div class="phrase-card" style="margin-top:8px" id="phraseDisplay"></div>
+  </div>
+
+  <!-- KEYBOARD -->
+  <div>
+    <div class="section-label">[LETRAS]</div>
+    <div class="keyboard-area" style="margin-top:8px" id="keyboard"></div>
+  </div>
+</main>
+
+<!-- WIN OVERLAY -->
+<div class="overlay" id="winOverlay">
+  <div class="overlay-card">
+    <div class="overlay-title">¡Lo lograste!</div>
+    <div class="overlay-msg" id="winMessage"></div>
+    <div class="overlay-sub">[mensaje revelado]</div>
+    <div class="btn-restart" onclick="restartGame()">→ JUGAR DE NUEVO</div>
+  </div>
+</div>
+
+<!-- LOSE OVERLAY -->
+<div class="overlay" id="loseOverlay">
+  <div class="overlay-card">
+    <div class="overlay-title" style="color:var(--pink)">Game Over</div>
+    <div class="lose-phrase" id="losePhrase"></div>
+    <div class="overlay-sub">[sin intentos]</div>
+    <div class="btn-restart" onclick="restartGame()">→ REINTENTAR</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const PHRASE = 'Mariela ¿Quieres ser mi amiga?';
+  const PRESET = new Set(['¿','?']);
+  const MAX_WRONG = 7; // head, body, 2 arms, 2 legs, face
+  // part 6 is face (shown at 7th wrong = game over)
+
+  const ROWS = [
+    ['Q','W','E','R','T','Y','U','I','O','P'],
+    ['A','S','D','F','G','H','J','K','L','Ñ'],
+    ['Z','X','C','V','B','N','M']
+  ];
+
+  let wrongCount = 0;
+  let guessed = new Set();
+  let lettersNeeded;
+  let gameOver = false;
+
+  function getUniqueLetters(){
+    const s = new Set();
+    for(const ch of PHRASE){
+      const up = ch.toUpperCase();
+      if(/[A-ZÑÁÉÍÓÚÜa-zñáéíóúü]/.test(ch)) s.add(normalize(up));
+    }
+    return s;
+  }
+
+  function normalize(ch){
+    return ch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+  }
+
+  function matchesLetter(slot, guessNorm){
+    return normalize(slot.toUpperCase()) === guessNorm;
+  }
+
+  function buildPhrase(){
+    const container = document.getElementById('phraseDisplay');
+    container.innerHTML = '';
+    const phraseWrap = document.createElement('div');
+    phraseWrap.className = 'phrase-container';
+
+    const words = PHRASE.split(' ');
+    words.forEach((word, wi) => {
+      const group = document.createElement('div');
+      group.className = 'word-group';
+      for(const ch of word){
+        const slot = document.createElement('div');
+        slot.className = 'letter-slot';
+        slot.dataset.char = ch;
+        if(PRESET.has(ch)){
+          slot.textContent = ch;
+          slot.classList.add('preset');
+        }
+        group.appendChild(slot);
+      }
+      phraseWrap.appendChild(group);
+    });
+    container.appendChild(phraseWrap);
+  }
+
+  function buildKeyboard(){
+    const kb = document.getElementById('keyboard');
+    kb.innerHTML = '';
+    ROWS.forEach(row => {
+      const rowDiv = document.createElement('div');
+      rowDiv.className = 'kb-row';
+      row.forEach(letter => {
+        const btn = document.createElement('div');
+        btn.className = 'key';
+        btn.textContent = letter;
+        btn.dataset.letter = letter;
+        btn.addEventListener('click', () => handleGuess(letter, btn));
+        btn.addEventListener('touchend', e => { e.preventDefault(); handleGuess(letter, btn); });
+        rowDiv.appendChild(btn);
+      });
+      kb.appendChild(rowDiv);
+    });
+  }
+
+  function handleGuess(letter, btn){
+    if(gameOver) return;
+    if(guessed.has(letter)) return;
+    guessed.add(letter);
+
+    const norm = normalize(letter);
+    const slots = document.querySelectorAll('.letter-slot');
+    let found = false;
+
+    slots.forEach(slot => {
+      const ch = slot.dataset.char;
+      if(PRESET.has(ch)) return;
+      if(matchesLetter(ch, norm)){
+        slot.textContent = ch;
+        slot.classList.add('revealed');
+        found = true;
+        lettersNeeded.delete(normalize(ch.toUpperCase()));
+      }
+    });
+
+    if(found){
+      btn.classList.add('correct','disabled');
+      if(lettersNeeded.size === 0){
+        gameOver = true;
+        setTimeout(showWin, 400);
+      }
+    } else {
+      btn.classList.add('wrong','disabled');
+      wrongCount++;
+      showPart(wrongCount - 1);
+      updateTries();
+      if(wrongCount >= MAX_WRONG){
+        gameOver = true;
+        setTimeout(showLose, 500);
+      }
+    }
+  }
+
+  function showPart(index){
+    document.querySelectorAll(`.hangman-part[data-part="${index}"]`).forEach(el => {
+      el.classList.remove('hidden');
+      el.classList.add('visible');
+    });
+  }
+
+  function updateTries(){
+    document.getElementById('triesLeft').textContent = MAX_WRONG - wrongCount;
+  }
+
+  function showWin(){
+    document.getElementById('winMessage').textContent = PHRASE;
+    document.getElementById('winOverlay').classList.add('active');
+    spawnConfetti();
+  }
+
+  function showLose(){
+    document.getElementById('losePhrase').textContent = `El mensaje era: "${PHRASE}"`;
+    document.getElementById('loseOverlay').classList.add('active');
+    // reveal all
+    document.querySelectorAll('.letter-slot').forEach(s => {
+      s.textContent = s.dataset.char;
+      s.style.color = 'var(--pink)';
+      s.style.borderBottomColor = 'var(--pink)';
+    });
+  }
+
+  function spawnConfetti(){
+    const colors = ['#E8FF00','#FF3366','#00D9FF','#FAFAF9','#000'];
+    for(let i = 0; i < 60; i++){
+      const c = document.createElement('div');
+      c.className = 'confetti-piece';
+      c.style.left = Math.random()*100 + 'vw';
+      c.style.top = '-10px';
+      c.style.background = colors[Math.floor(Math.random()*colors.length)];
+      c.style.width = (4 + Math.random()*6) + 'px';
+      c.style.height = (4 + Math.random()*6) + 'px';
+      c.style.borderRadius = Math.random()>.5 ? '50%':'0';
+      c.style.transform = `rotate(${Math.random()*360}deg)`;
+      document.body.appendChild(c);
+
+      const dur = 1000 + Math.random()*1500;
+      const xDrift = (Math.random()-.5)*200;
+      c.animate([
+        {transform:`translateY(0) translateX(0) rotate(0deg)`,opacity:1},
+        {transform:`translateY(${window.innerHeight+20}px) translateX(${xDrift}px) rotate(${360+Math.random()*360}deg)`,opacity:0}
+      ],{duration:dur, easing:'ease-out'}).onfinish = ()=> c.remove();
+    }
+  }
+
+  function restartGame(){
+    wrongCount = 0;
+    guessed = new Set();
+    gameOver = false;
+    lettersNeeded = getUniqueLetters();
+    document.getElementById('winOverlay').classList.remove('active');
+    document.getElementById('loseOverlay').classList.remove('active');
+    document.querySelectorAll('.hangman-part').forEach(el=>{
+      el.classList.add('hidden');
+      el.classList.remove('visible');
+    });
+    updateTries();
+    buildPhrase();
+    buildKeyboard();
+  }
+
+  // physical keyboard support
+  document.addEventListener('keydown', e => {
+    if(gameOver) return;
+    let letter = e.key.toUpperCase();
+    if(letter === 'Ñ' || (ROWS.flat().includes(letter))){
+      const btn = document.querySelector(`.key[data-letter="${letter}"]`);
+      if(btn && !btn.classList.contains('disabled')){
+        handleGuess(letter, btn);
+      }
+    }
+  });
+
+  // init
+  lettersNeeded = getUniqueLetters();
+  buildPhrase();
+  buildKeyboard();
+  updateTries();
+})();
+</script>
+</body>
+</html>
